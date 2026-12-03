@@ -1,30 +1,38 @@
 import streamlit as st
 from utils.inventory_year import current_year
-from utils.components import header
+from utils.components import header, section
+from utils.theme import CATEGORY_COLORS, MODULE_CATEGORY
 
 # 共用首頁區塊樣式：與其他計算頁面一致
 
-def section(number, title):
-    st.markdown(
-        f'<div style="background:#e5efe9;color:#203c36;padding:12px 16px;'
-        f'border-radius:6px;font-size:23px;font-weight:700;margin:24px 0 16px">'
-        f'{number:02d}　{title}</div>', unsafe_allow_html=True
-    )
+
 
 
 def module_cards(items, columns=3):
     for i in range(0, len(items), columns):
         for col, (key, title, desc) in zip(st.columns(columns), items[i:i+columns]):
             with col.container(border=True):
+                color = CATEGORY_COLORS.get(MODULE_CATEGORY.get(key), "#164E43")
+                st.markdown(f'<div style="height:4px;background:{color};border-radius:4px"></div>', unsafe_allow_html=True)
                 st.page_link(f'page/{key}.py', label=title)
                 st.caption(desc)
 
 
-header('企業溫室氣體排放管理系統', 'CARBON MANAGEMENT SYSTEM ｜ ESG 課程專題')
-
+st.markdown("""<div class="ec-hero"><div class="ec-hero-copy"><div class="ec-eyebrow">ESG CARBON / INVENTORY WORKSPACE</div><h1>企業碳排放管理<span>從數據開始，讓盤查更直覺。</span></h1><p>整合六大排放模組、CSV 匯入、係數管理及排放分析，協助建立可查詢、可比較的碳排放紀錄。</p></div></div>""",unsafe_allow_html=True)
 st.caption(f'目前盤查年度：{current_year()} 年｜請從左側選擇全站年度。')
-st.markdown('### 從活動數據到碳排放總覽，讓碳盤查更簡單。')
-st.write('將企業的燃料、用電及逸散排放相關資料，透過統一的計算流程轉換成可查詢、可比較及可匯出的碳排放資訊。')
+with st.container(key='eco_home_actions'):
+    start_col, factor_col = st.columns([1, 1])
+    with start_col:
+        if st.button('立即開始盤查 →', type='primary', use_container_width=True, key='eco_home_start'):
+            st.switch_page('page/stationary.py')
+    with factor_col:
+        if st.button('查看排放係數表 →', type='secondary', use_container_width=True, key='eco_home_factor', icon=':material/database:'):
+            st.switch_page('page/factor.py')
+st.markdown('<div class="ec-home-group-title">系統功能介紹</div>', unsafe_allow_html=True)
+
+for col, title, desc, path in zip(st.columns(3), ['活動數據整合','自動碳排計算','視覺化分析'], ['手動輸入或 CSV 批次匯入，集中處理企業活動數據。','依適用係數及公式計算，並核對結果後確認紀錄。','分析已確認的排放資料，掌握來源與廠區分布。'], ['M4 7h16v10H4z M4 7l8-4 8 4 M4 12h16','M5 3h14v18H5z M8 7h8 M8 11h2 M14 11h2 M8 15h2 M14 15h2','M3 20h18 M5 17V10 M12 17V4 M19 17V7']):
+    with col:
+        st.markdown(f'<div class="ec-feature"><svg viewBox="0 0 24 24"><path d="{path}"/></svg><strong>{title}</strong><p>{desc}</p></div>',unsafe_allow_html=True)
 
 scope1 = [
     ('stationary', '🏭 固定燃燒', '鍋爐、發電機等固定設備的燃料使用。'),
@@ -37,17 +45,22 @@ scope2 = [
     ('electricity', '⚡ 外購電力', '依年度用電量及適用電力排放係數計算。'),
 ]
 
+st.markdown('<div class="ec-home-group-title ec-home-spec-title">系統規格摘要</div>', unsafe_allow_html=True)
 a, b, c = st.columns(3)
-a.metric('碳排放計算模組', f'{len(scope1)+len(scope2)} 種')
-b.metric('涵蓋排放範疇', '2 種')
-c.metric('活動數據輸入方式', '2 種', help='手動輸入及 CSV 批次匯入')
+for col, label, number, note in [
+    (a, '碳排放計算模組', len(scope1)+len(scope2), '固定、移動燃燒及其他排放類別'),
+    (b, '涵蓋排放範疇', 2, 'Scope 1 及 Scope 2'),
+    (c, '活動數據輸入方式', 2, '手動輸入 / CSV 批次匯入'),
+]:
+    with col:
+        st.markdown(f'<div class="ec-home-spec"><div class="ec-home-spec-label">{label}</div><div class="ec-home-spec-number">{number} <span>種</span></div><div class="ec-home-spec-note">{note}</div></div>', unsafe_allow_html=True)
 
 section(1, '企業為什麼需要這套系統？')
 st.write('企業進行碳盤查時，常需要整理不同廠區的資料、查找適用係數，再逐筆計算。人工處理容易耗時，也可能發生格式不一致、單位錯誤或重複計入。')
 for col, (title, desc) in zip(st.columns(3), [
     ('減少人工整理', '支援 CSV 批次匯入，集中處理多筆活動數據。'),
     ('降低計算錯誤', '檢查必要欄位與數值，依模組對應排放係數。'),
-    ('掌握排放分布', '彙整廠區與排放類別，提供圖表及匯出資料。'),
+    ('掌握排放分布', '各計算頁面確認紀錄，集中於碳排放總覽查看圖表。'),
 ]):
     with col.container(border=True):
         st.markdown(f'**{title}**')
@@ -67,7 +80,7 @@ steps = [
     ('02', '檢查資料', '確認欄位、數值、單位及適用條件。'),
     ('03', '開始計算', '系統依適用參數與公式計算排放量。'),
     ('04', '確認紀錄', '核對計算結果，再新增至共用紀錄。'),
-    ('05', '分析與匯出', '查看碳排放總覽，下載明細或彙總資料。'),
+    ('05', '分析與匯出', '各計算頁可匯出紀錄；圖表統一於碳排放總覽查看。'),
 ]
 for col, (number, title, desc) in zip(st.columns(5), steps):
     with col.container(border=True):
@@ -87,7 +100,7 @@ features = [
     ('📂 資料自動化', '手動輸入與 CSV 批次處理，減少重複作業。'),
     ('🧮 計算模組化', '各排放類別獨立計算，介面與計算邏輯分離。'),
     ('📚 參數集中管理', '透過 CSV 管理係數及建築用途等計算參數。'),
-    ('📈 視覺化分析', '統一排放量單位，方便比較廠區及排放來源。'),
+    ('📈 視覺化分析', '所有分析圖表集中於碳排放總覽，方便比較廠區及排放來源。'),
 ]
 for i in range(0, len(features), 2):
     for col, (title, desc) in zip(st.columns(2), features[i:i+2]):

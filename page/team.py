@@ -1,5 +1,5 @@
 import streamlit as st
-from utils.components import header
+from utils.components import header, section
 
 header('專案團隊與工作分配', 'PROJECT TEAM ｜ ESG 碳排放管理系統')
 st.write('透過排放係數研究、計算模組開發及系統整合，將各類活動數據轉換為可查詢與分析的碳排放資訊。')
@@ -8,8 +8,7 @@ a.metric('團隊成員', '7 人')
 b.metric('碳排放計算模組', '6 種')
 c.metric('分工領域', '6 組')
 
-def section(n, title):
-    st.markdown(f'<div style="background:#e5efe9;color:#203c36;padding:12px 16px;border-radius:6px;font-size:23px;font-weight:700;margin:24px 0 16px">{n:02d}　{title}</div>', unsafe_allow_html=True)
+
 
 section(1, '團隊分工與工作內容')
 team = [
