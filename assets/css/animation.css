@@ -1,0 +1,5 @@
+@keyframes ec-fade-up {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ec-header,.ec-hero {animation:ec-fade-up .45s ease-out both}
+.ec-feature {transition:transform .22s,box-shadow .22s}
+.ec-feature:hover {transform:translateY(-3px);box-shadow:0 8px 22px #102B2333}
+@media(prefers-reduced-motion:reduce){.ec-header,.ec-hero{animation:none}.ec-feature,[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"]{transition:none}.ec-feature:hover{transform:none}}

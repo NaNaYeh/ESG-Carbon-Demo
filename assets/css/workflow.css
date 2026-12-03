@@ -1,0 +1,6 @@
+.ec-stepper {background:#FFFFFF;border:1px solid #DDE6E1;border-radius:14px;padding:18px 14px 12px;display:flex;align-items:flex-start;gap:0;margin:8px 0 16px}
+.ec-workspace {background:#fff;border-radius:14px}
+.ec-required-title {color:#795516;font-weight:700;border-left:3px solid #D2B365;padding:4px 10px;background:#FFF8E5;border-radius:4px}
+.ec-summary-title {font-size:16px;font-weight:700;color:#164E43;letter-spacing:.01em;border-bottom:1px solid #DDE6E1;padding-bottom:9px}
+
+[class*="st-key-eco_input_"] {background:#FFFFFF;border-radius:14px;box-shadow:0 3px 14px #173B3208}

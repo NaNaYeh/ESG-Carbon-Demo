@@ -1,0 +1,12 @@
+.stApp {background:var(--ec-bg)}
+.block-container {max-width:1440px;padding-top:2.6rem;padding-bottom:2rem}
+/* The artwork occupies its own grid cell; never crop it with cover. */
+.ec-header {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);align-items:center;gap:20px;box-sizing:border-box;border:1px solid #355247;border-radius:16px;padding:24px 28px;background:radial-gradient(ellipse at 90% 0%,#31583A 0%,transparent 65%),linear-gradient(110deg,#0D1C18,#19382C);color:#E6F2E7;margin-bottom:20px;min-height:170px}
+.ec-header-copy,.ec-hero-copy {min-width:0}
+.ec-header::after,.ec-hero::after {content:"";display:block;width:100%;aspect-ratio:700 / 340;background-image:__LANDSCAPE__;background-repeat:no-repeat;background-position:center;background-size:contain;pointer-events:none}
+.ec-header h1 {font-size:clamp(26px,3vw,38px);font-weight:750;letter-spacing:-.025em;color:#F2F8EE;margin:8px 0;padding:0;line-height:1.25;overflow-wrap:anywhere}
+.ec-header p {font-size:14px;color:#D2E4D8;margin:8px 0 0;line-height:1.7}
+.ec-eyebrow {font-size:11px;font-weight:650;letter-spacing:.14em;color:var(--ec-glow);line-height:1.5}
+.ec-section {border-left:3px solid #287D68;padding:8px 12px;color:var(--ec-ink);font-size:20px;font-weight:700;margin:16px 0 8px}
+.ec-footer {font-size:12px;color:#64776F;border-top:1px solid #DDE6E1;padding-top:12px;margin-top:24px}
+@media(max-width:640px){.block-container{padding-top:2rem}.ec-header{padding:20px;grid-template-columns:minmax(0,1fr);gap:12px}.ec-header::after{max-width:300px;justify-self:end}}

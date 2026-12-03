@@ -1,0 +1,20 @@
+[data-testid="stSidebar"] {background:radial-gradient(ellipse at 0% 0%,#204535,transparent 52%),#102B23;border-right:1px solid #355247;color:#E6F2E7}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] [data-testid="stCaptionContainer"], [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {color:#D5E6D9}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {color:#B4CBBF}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-top:0}
+[data-testid="stSidebar"] [data-testid="stPageLink"] {margin:0;min-width:0}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#B4CBBF;line-height:1.5}
+[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"] p {margin:0;line-height:1.5}
+.ec-brand {display:flex;gap:12px;align-items:center;padding:5px 0 14px;border-bottom:1px solid #355247}
+.ec-brand svg {width:39px;height:39px;flex-shrink:0}
+.ec-brand-name {font-size:19px;font-weight:750;color:#F1F8EE;letter-spacing:-.02em}
+.ec-brand-sub {font-size:11px;color:#B4CBBF;margin-top:4px}
+.ec-nav-group {display:block;box-sizing:border-box;color:#C5D8CC;font-size:12px;font-weight:700;letter-spacing:.045em;border-top:1px solid #355247;padding:14px 0 10px;margin:12px 0 6px;line-height:1.6;white-space:normal}
+[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"] {color:#E6F2E7;border-radius:8px;border-left:3px solid transparent;padding:9px 10px;min-height:40px;box-sizing:border-box;line-height:1.5;transition:background .18s,border-color .18s;}
+[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"] p {color:inherit}
+[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"]:hover {background:#264D3E;border-left-color:#8BCB70;color:#FFFFFF}
+[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"][aria-current="page"], [data-testid="stSidebar"] [data-testid="stPageLink-NavLink"][aria-selected="true"] {background:#305744;border-left-color:#B9EF79;color:#F5FFEF;font-weight:700}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {background:#23483A;color:#E6F2E7;border-color:#527463}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] svg {color:#D5E6D9;fill:currentColor}
+[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {border-color:#355247}
+.ec-sidebar-foot {border-top:1px solid #355247;padding-top:12px;color:#A9C6B3;font-size:10px;letter-spacing:.1em}

@@ -1,0 +1,7 @@
+/* Dark presentation panels only; native filters, tabs and record tables stay light and readable. */
+.ec-dashboard-label {font-size:12px;letter-spacing:.12em;color:#527062;font-weight:700}
+.ec-empty {background:radial-gradient(ellipse at 80% 10%,#31583A,transparent 65%),#0D1C18;border:1px solid #355247;border-radius:16px;padding:32px;color:#E6F2E7}
+.ec-empty h2 {color:#F2F8EE;margin:10px 0;font-size:26px}
+.ec-empty p {color:#C5D8CC;line-height:1.8;max-width:65ch}
+.ec-empty svg {width:76px;height:76px;color:#B9EF79}
+.ec-chart-title {font-size:17px;font-weight:700;color:#E6F2E7;background:#172D26;border-radius:12px 12px 0 0;padding:14px 16px;margin-bottom:0;border:1px solid #355247;border-bottom:0}

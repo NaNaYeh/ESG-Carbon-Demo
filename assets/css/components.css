@@ -1,0 +1,9 @@
+[data-testid="stBaseButton-primary"], [data-testid="baseButton-primary"] {background:var(--ec-action);border-color:var(--ec-action);color:white;font-weight:700;min-height:44px;border-radius:8px}
+[data-testid="stBaseButton-primary"]:hover:not(:disabled), [data-testid="baseButton-primary"]:hover:not(:disabled) {background:#96470F;border-color:#96470F;color:white}
+[data-testid="stBaseButton-primary"]:disabled, [data-testid="baseButton-primary"]:disabled {background:#DCE1DE;border-color:#CBD5D0;color:#52665D}
+[data-testid="stWidgetLabel"] strong {color:#B94A48}
+[data-testid="stMetric"] {padding:14px;border:1px solid #DDE6E1;border-radius:12px;background:white}
+[data-testid="stMetricValue"] {color:#164E43;font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(20px,2.2vw,32px)}
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"] {border-radius:var(--ec-radius)}
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(> div > div > .stMarkdown) {border-color:#DDE6E1}
+[data-testid="stMainBlockContainer"] [data-testid="stDataFrame"] {border-radius:10px}
