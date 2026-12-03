@@ -14,3 +14,8 @@ def bar(df,group):
     fig=px.bar(data,x=group,y='排放量_kgCO2e',color=group,color_discrete_sequence=COLORS,labels={'排放量_kgCO2e':'排放量（kgCO₂e）'})
     fig.update_layout(showlegend=False)
     st.plotly_chart(fig,use_container_width=True)
+
+
+def sidebar_style():
+    """保留相容入口；側欄採用 Streamlit 原生間距。"""
+    pass
