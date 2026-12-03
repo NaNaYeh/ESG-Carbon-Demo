@@ -24,6 +24,9 @@ def available_years():
 
 
 def reset_pending():
+    for key in list(st.session_state.keys()):
+        if key.startswith('_workflow_'):
+            st.session_state.pop(key, None)
     for key in DRAFT_KEYS:
         st.session_state.pop(key, None)
     st.session_state['inventory_epoch'] = st.session_state.get('inventory_epoch', 0) + 1

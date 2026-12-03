@@ -1,12 +1,22 @@
 import streamlit as st
 import plotly.express as px
-COLORS=['#287D68','#7196B2','#83B5A0','#D6B66D']
+from html import escape
+from utils.theme import ACTIVE, ACTION, ACTION_HOVER, HEADING, MUTED, SECTION_BG, BORDER, DISABLED, ERROR, PALETTE
+COLORS = PALETTE
+
 def style():
-    st.markdown('<style>.block-container{padding-top:2rem;max-width:1200px}h1{font-size:2rem}h2{font-size:1.25rem}</style>',unsafe_allow_html=True)
-def header(title, desc):
-    st.title(title); st.caption(desc); st.divider()
+    from utils.layout import load_styles
+    load_styles()
+
+def header(title, desc, eyebrow="ESG CARBON / MANAGEMENT"):
+    st.markdown(f'<header class="ec-header"><div class="ec-header-copy"><div class="ec-eyebrow">{escape(eyebrow)}</div><h1>{escape(title)}</h1><p>{escape(desc)}</p></div></header>',unsafe_allow_html=True)
+
 def section(n,title):
-    st.subheader(f'{n:02d}　{title}')
+    st.markdown(f'<div class="ec-section">{n:02d}　{escape(title)}</div>',unsafe_allow_html=True)
+
+def required(label):
+    return f"{label} :red[**＊**]"
+
 def download(df,name):
     st.download_button('下載 CSV 紀錄',df.to_csv(index=False).encode('utf-8-sig'),name,mime='text/csv')
 def bar(df,group):
