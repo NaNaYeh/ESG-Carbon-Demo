@@ -3,6 +3,7 @@ import sys
 import hashlib
 import pandas as pd
 import streamlit as st
+from utils.inventory_year import show_year, upload_key, validate_csv_year
 import plotly.express as px
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +26,7 @@ st.title('滅火器逸散排放')
 st.caption('Scope 1 ｜ 滅火藥劑排放估算')
 st.divider()
 section(1,'資料讀取')
-year = st.number_input('盤查年度（資料所屬年度）',2000,2100,2026,step=1,key='fire_year')
+year = show_year()
 mode = st.radio('資料輸入方式',['手動輸入','CSV 批次匯入'],horizontal=True,key='fire_mode')
 try:
     factors = calc.load_factors()
@@ -50,7 +51,7 @@ if mode == '手動輸入':
     if qty > 0 and weight > 0:
         activity = pd.DataFrame([[site,kind,qty,weight,note]],columns=calc.FIELDS)
 else:
-    upload = st.file_uploader('上傳滅火器活動數據 CSV',type=['csv'],key='fire_upload')
+    upload = st.file_uploader('上傳滅火器活動數據 CSV',type=['csv'],key=upload_key('fire_upload'))
     download('下載 CSV 欄位範本',pd.DataFrame(columns=calc.FIELDS),'滅火器匯入範本.csv')
     sample = calc.load_sample_data()
     if not sample.empty:
@@ -58,7 +59,7 @@ else:
     st.caption('必要欄位：廠區（或廠區名稱）、滅火器種類、數量、單支重量_kg；備註選填。')
     if upload is not None:
         try:
-            activity = pd.read_csv(upload,encoding='utf-8-sig')
+            activity = validate_csv_year(pd.read_csv(upload,encoding='utf-8-sig'), year)
             activity.columns = activity.columns.str.strip()
             if '盤查年度' in activity and not pd.to_numeric(activity['盤查年度'],errors='coerce').eq(year).all():
                 raise ValueError('CSV 年度與選定年度不符')

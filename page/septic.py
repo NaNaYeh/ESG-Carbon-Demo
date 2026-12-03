@@ -4,6 +4,7 @@ import hashlib
 import math
 import pandas as pd
 import streamlit as st
+from utils.inventory_year import show_year, upload_key, validate_csv_year
 import plotly.express as px
 from calculators.septic import calculate_building_emissions
 from utils.data_schema import records, COLUMNS
@@ -103,7 +104,7 @@ st.title('化糞池逸散排放')
 st.caption('Scope 1 ｜ 化糞池污水處理甲烷逸散')
 st.divider()
 section(1, '資料讀取')
-year = st.number_input('盤查年度（資料所屬年度）', 2000, 2100, 2026, step=1, key='septic_year_v2')
+year = show_year()
 mode = st.radio('資料輸入方式', ['手動輸入', 'CSV 批次匯入'], horizontal=True, key='septic_mode_v2')
 activity = None
 st.caption('適用於未納入公共污水下水道系統且實際使用化糞池的排放源；以下預設係數依你提供的百貨案例，其他建築須核對。')
@@ -152,7 +153,7 @@ if mode == '手動輸入':
     if confirmed and area > 0:
         activity = pd.DataFrame([dict(zip(SEPTIC_FIELDS[:8],[site,equip,kind,area,hours,days,seats,staff])) | overrides])
 else:
-    upload = st.file_uploader('上傳化糞池活動數據 CSV',type=['csv'],key='sep_upload_v3')
+    upload = st.file_uploader('上傳化糞池活動數據 CSV',type=['csv'],key=upload_key('sep_upload_v3'))
     st.download_button('下載化糞池 CSV 範本',pd.DataFrame(columns=['廠區名稱','建築用途','面積(m2)','每日使用時數','年度使用日數','固定席位數','工作人員數']).to_csv(index=False).encode('utf-8-sig'),'化糞池匯入範本.csv','text/csv')
     st.caption('每列指定建築用途；旅館可留空時數，餐飲須填席位及人員數（無固定席位可填0）。設備名稱與自訂參數欄可省略；同廠區有多個化糞池時請填設備名稱。')
     if upload is not None:
@@ -169,7 +170,7 @@ if activity is None:
     st.info('請填寫完整資料或上傳 CSV；化糞池須確認適用條件。')
 else:
     try:
-        cleaned, details = clean_septic(activity, year, factor_table)
+        cleaned, details = clean_septic(validate_csv_year(activity, year), year, factor_table)
         if cleaned is not None:
             st.success(f'已完成 {len(cleaned)} 筆資料的欄位、單位及數值檢查。')
             st.dataframe(details[['廠區名稱','建築用途','估算使用人數','年度BOD(t)','提醒']], hide_index=True, width='stretch')

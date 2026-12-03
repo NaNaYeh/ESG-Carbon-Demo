@@ -3,6 +3,7 @@ import hashlib
 import math
 import pandas as pd
 import streamlit as st
+from utils.inventory_year import show_year, upload_key, validate_csv_year
 import plotly.express as px
 from utils.data_schema import factors, records, COLUMNS
 from calculators.stationary import normalize_quantity
@@ -66,7 +67,7 @@ st.title('固定燃燒排放')
 st.caption('Scope 1 ｜ 鍋爐、發電機及固定設備燃料使用')
 st.divider()
 section(1, '資料讀取')
-year = st.number_input('盤查年度（資料所屬年度）', 2000, 2100, 2026, step=1, key='sta_year_v2')
+year = show_year()
 mode = st.radio('資料輸入方式', ['手動輸入', 'CSV 批次匯入'], horizontal=True, key='sta_mode_v2')
 activity = None
 table = None
@@ -95,7 +96,7 @@ try:
         if qty > 0:
             activity = pd.DataFrame([[site,equip,name,qty,f['單位']]], columns=FIELDS)
     else:
-        upload = st.file_uploader('上傳固定燃燒活動數據 CSV', type=['csv'], key='sta_upload_v2')
+        upload = st.file_uploader('上傳固定燃燒活動數據 CSV', type=['csv'], key=upload_key('sta_upload_v2'))
         st.download_button('下載 CSV 欄位範本', pd.DataFrame(columns=FIELDS).to_csv(index=False).encode('utf-8-sig'), '固定燃燒匯入範本.csv', 'text/csv')
         if upload is not None:
             activity = pd.read_csv(upload, encoding='utf-8-sig')
@@ -110,7 +111,7 @@ if activity is None:
     st.info('請填寫完整資料或上傳 CSV，使用量須大於零。')
 else:
     try:
-        cleaned = clean_data(activity, table, year)
+        cleaned = clean_data(validate_csv_year(activity, year), table, year)
         if cleaned is not None:
             st.success(f'已完成 {len(cleaned)} 筆資料的燃料比對、單位轉換及數值檢查。')
             st.dataframe(cleaned.drop(columns=[EM]), hide_index=True, use_container_width=True)
@@ -119,6 +120,8 @@ else:
 
 section(3, '碳排放計算')
 st.warning('目前沿用原固定燃燒 CSV 係數及 AR5；係數與計算模組內建參數存在差異，正式盤查前須核對來源及適用年度。')
+if table is not None and '適用年度' in table and not table['適用年度'].astype(str).str.strip().eq(str(year)).all():
+    st.warning('盤查年度與部分燃料係數適用年度不同，目前僅供試算。')
 st.latex(r'EF=LHV\times 4.1868\times10^{-9}\times(EF_{CO_2}+28EF_{CH_4}+265EF_{N_2O})')
 st.latex(r'CO_2e\ (kg)=Q\times EF')
 st.caption('Q 為轉換至係數對應單位的使用量；EF 為綜合排放係數。')

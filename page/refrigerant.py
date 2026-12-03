@@ -3,6 +3,7 @@ import hashlib
 import math
 import pandas as pd
 import streamlit as st
+from utils.inventory_year import show_year, upload_key, validate_csv_year
 import plotly.express as px
 from utils.data_schema import append_record, records as shared_records
 
@@ -128,7 +129,7 @@ if st.session_state.pop('ref_reset_qty', False):
 
 # 01 資料讀取
 section('01', '資料讀取')
-year = st.number_input('盤查年度（資料所屬年度）', min_value=2000, max_value=2100, value=2026, step=1, key='ref_year')
+year = show_year()
 mode = st.radio('資料輸入方式', ['手動輸入', 'CSV 批次匯入'], horizontal=True, key='ref_mode')
 activity = None
 factors = None
@@ -156,7 +157,7 @@ try:
         if site and quantity > 0:
             activity = pd.DataFrame([{'廠區名稱': site, '名稱': device, '冷媒型號': refrigerant, QUANTITY: quantity}])
     else:
-        upload = st.file_uploader('上傳廠區別冷媒 CSV', type=['csv'], key='ref_activity')
+        upload = st.file_uploader('上傳廠區別冷媒 CSV', type=['csv'], key=upload_key('ref_activity'))
         template = pd.DataFrame(columns=['廠區名稱', '名稱', '冷媒型號', QUANTITY])
         st.download_button('下載 CSV 欄位範本', template.to_csv(index=False).encode('utf-8-sig'), '冷媒匯入範本.csv', 'text/csv')
         use_sample = False
@@ -182,7 +183,7 @@ if activity is None:
     st.info(message)
 else:
     try:
-        df = clean_data(activity, factors)
+        df = clean_data(validate_csv_year(activity, year), factors)
         if df is not None:
             st.success('已完成 GWP、逸散率轉換及設備名稱與冷媒型號比對。')
             if mode == 'CSV 批次匯入':

@@ -2,6 +2,7 @@ import math
 import hashlib
 import pandas as pd
 import streamlit as st
+from utils.inventory_year import show_year, upload_key, validate_csv_year
 import plotly.express as px
 from calculators.electricity import calculate
 from utils.data_schema import factors, records, COLUMNS
@@ -153,8 +154,12 @@ def render():
     except (ValueError, OSError, KeyError) as e:
         st.error(f'無法讀取排放係數：{e}')
         return
-    year = st.selectbox('盤查年度（資料所屬年度）', f['適用年度'].tolist(), key='elec_year_v2')
-    row = f.loc[f['適用年度'].eq(year)].iloc[0]
+    year = show_year()
+    matching = f.loc[f['適用年度'].eq(year)]
+    if matching.empty:
+        st.error(f'{year} 年沒有適用電力係數，請切換左側盤查年度。')
+        return
+    row = matching.iloc[0]
     factor = float(row['係數'])
     mode = st.radio('資料輸入方式', ['手動輸入', 'CSV 批次匯入'], horizontal=True, key='elec_mode_v2')
     st.caption('參數來源：data/electricity_factors.csv（自動讀取）')
@@ -170,7 +175,7 @@ def render():
         if site and quantity > 0:
             activity = pd.DataFrame([{'廠區名稱': site, Q: quantity}])
     else:
-        upload = st.file_uploader('上傳各廠區用電量 CSV', type=['csv'], key='elec_upload_v2')
+        upload = st.file_uploader('上傳各廠區用電量 CSV', type=['csv'], key=upload_key('elec_upload_v2'))
         download('下載 CSV 欄位範本', pd.DataFrame(columns=['廠區名稱', Q]), '電力匯入範本.csv', 'elec_template_v2')
         if upload is not None:
             try:
@@ -187,7 +192,7 @@ def render():
         st.info('請填寫完整資料，用電量須大於零，或上傳 CSV。')
     else:
         try:
-            cleaned = clean_data(activity, year)
+            cleaned = clean_data(validate_csv_year(activity, year), year)
             if cleaned is not None:
                 duplicates = conflicts(cleaned, year, records(KEY))
                 if duplicates:

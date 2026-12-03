@@ -1,4 +1,5 @@
 import streamlit as st
+from utils.inventory_year import current_year
 from utils.components import header
 
 # 共用首頁區塊樣式：與其他計算頁面一致
@@ -20,6 +21,8 @@ def module_cards(items, columns=3):
 
 
 header('企業溫室氣體排放管理系統', 'CARBON MANAGEMENT SYSTEM ｜ ESG 課程專題')
+
+st.caption(f'目前盤查年度：{current_year()} 年｜請從左側選擇全站年度。')
 st.markdown('### 從活動數據到碳排放總覽，讓碳盤查更簡單。')
 st.write('將企業的燃料、用電及逸散排放相關資料，透過統一的計算流程轉換成可查詢、可比較及可匯出的碳排放資訊。')
 
