@@ -1,5 +1,6 @@
 import streamlit as st
 from utils.components import style
+from utils.layout import brand, nav_group, footer
 from utils.inventory_year import render_year_selector
 
 st.set_page_config(page_title='ESG Carbon', page_icon='🌱', layout='wide')
@@ -25,8 +26,7 @@ pages = {
 pg = st.navigation(pages, position='hidden')
 
 with st.sidebar:
-    st.markdown('### 🌱 ESG Carbon')
-    st.caption('溫室氣體排放管理系統')
+    brand()
     st.page_link(pages['首頁'][0], label='首頁', icon=':material/home:')
 
     render_year_selector()
@@ -34,8 +34,11 @@ with st.sidebar:
     for group, links in pages.items():
         if group == '首頁':
             continue
-        st.markdown(f'**{group}**')
+        nav_group(group)
         for page in links:
             st.page_link(page, label=page.title, icon=page.icon)
 
+    st.markdown('<div class="ec-sidebar-foot">ESG CARBON · ECO TECH</div>',unsafe_allow_html=True)
+
 pg.run()
+footer()
