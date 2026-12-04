@@ -3,7 +3,7 @@ from utils.components import style
 from utils.layout import brand, nav_group, footer
 from utils.inventory_year import render_year_selector
 
-st.set_page_config(page_title='ESG Carbon', page_icon='🌱', layout='wide')
+st.set_page_config(page_title='ESG Carbon', page_icon='assets/images/favicon.png', layout='wide')
 style()
 pages = {
     '首頁': [st.Page('page/home.py', title='首頁', icon=':material/home:', default=True)],
