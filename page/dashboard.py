@@ -199,7 +199,7 @@ def chart_layout(fig, height):
     return fig
 
 
-def ranking(data, group, divisor, unit, key, top=None):
+def ranking(data, group, divisor, unit, key, top=None, height=None):
     s = summary(data, group)
     if top is not None and len(s)>top:
         st.caption(f'顯示前 {top} 名，共 {len(s)} 項。')
@@ -211,22 +211,27 @@ def ranking(data, group, divisor, unit, key, top=None):
         text=[fmt(v,1) for v in vals],textposition='outside',cliponaxis=False,
         textfont=dict(size=14,color='#263D38'), customdata=percentages,
         hovertemplate='<b>%{y}</b><br>排放量：%{x:,.6g} '+unit+'<br>占比：%{customdata:.1f}%<extra></extra>'))
-    chart_layout(fig,max(240, min(520, 76+len(names)*39)))
+    chart_layout(fig,height or max(190, min(650, 100+len(names)*39)))
+    fig.update_layout(bargap=.48, margin=dict(l=12,r=36,t=12,b=65))
+    fig.update_traces(width=.52)
     fig.update_yaxes(autorange='reversed',automargin=True)
-    fig.update_xaxes(title=unit,range=[0,max(vals+[0])*1.28 or 1],gridcolor='#E3EBE7',zeroline=False)
+    fig.update_xaxes(title=dict(text=unit,standoff=18),automargin=True,range=[0,max(vals+[0])*1.28 or 1],gridcolor='#E3EBE7',zeroline=False)
     interactive_chart(fig, key, unit)
 
 
-def donut(data, group, divisor, unit, key):
+def donut(data, group, divisor, unit, key, height=280):
     s=summary(data,group); s=s[s[VALUE]>0]
     total=s[VALUE].sum()
     if total<=0:
         st.info('已確認排放量為零，無法計算占比。'); return
     names=s[group].astype(str).tolist()
+    if len(s)==1:
+        st.metric(names[0],f'{fmt(total,divisor)} {unit}')
+        st.caption('目前僅一項有正排放量，無需繪製占比圖。'); return
     fig=go.Figure(go.Pie(labels=names,values=s[VALUE]/divisor,hole=.67,sort=False,
         marker=dict(colors=[color_for(n,group) for n in names],line=dict(color='white',width=2)),
         textinfo='percent',textposition='auto',hovertemplate='<b>%{label}</b><br>排放量：%{value:,.6g} '+unit+'<br>占比：%{percent}<extra></extra>'))
-    chart_layout(fig,280)
+    chart_layout(fig,height)
     fig.add_annotation(x=.5,y=.5,text=f'<b>{fmt(total,divisor)}</b><br><span style="font-size:11px">{unit}</span>',showarrow=False,font=dict(size=22))
     interactive_chart(fig, key, unit)
     for n,v in zip(names,s[VALUE]):
@@ -280,7 +285,7 @@ def kpi(label, value, note, color):
     components.html(card+script,height=178,scrolling=False)
 
 def _static_kpi(label, value, note, color):
-    # 所有 HTML 欄位均為固定標籤、數字或內部選項。
+    label, value, note, color = map(lambda x: escape(str(x), quote=True), (label,value,note,color))
     st.markdown(f'''<div class="carbon-kpi" style="border:1px solid #DCE7E1;border-top:4px solid {color};border-radius:10px;padding:16px;background:#fff;min-height:136px">
     <div style="font-size:14px;color:#526C63;font-weight:600">{label}</div>
     <div style="font-size:clamp(24px,2.5vw,36px);font-weight:750;color:{color};line-height:1.35;overflow-wrap:anywhere">{value}</div>
@@ -296,6 +301,7 @@ def main():
     df=all_df.loc[all_df['盤查年度'].eq(year)].copy()
     if df.empty:
         st.info(f'{year} 年尚未確認任何排放紀錄。請先至計算頁面新增紀錄。')
+        st.page_link('page/electricity.py',label='前往外購電力計算')
         st.page_link('page/stationary.py',label='前往固定燃燒計算'); return
     a,b=st.columns([2,1])
     sites=sorted(df['廠區名稱'].dropna().astype(str).unique())
@@ -337,15 +343,40 @@ def main():
                 st.caption('最高排放廠區'); st.subheader(str(site_top['廠區名稱'])); st.metric('排放量',f'{fmt(site_top[VALUE],divisor)} {unit}'); st.caption(f'占目前總排放量 {site_top[VALUE]/total:.1%}')
             with b.container(border=True):
                 st.caption('主要排放類別'); st.subheader(str(cat_top['排放類別'])); st.metric('排放量',f'{fmt(cat_top[VALUE],divisor)} {unit}'); st.caption(f'占目前總排放量 {cat_top[VALUE]/total:.1%}')
-        a,b=st.columns(2)
-        with a.container(border=True):
-            st.subheader('六大排放類別比較'); ranking(df,'排放類別',divisor,unit,'dash_cat')
-        with b.container(border=True):
-            st.subheader('排放類別占比'); donut(df,'排放類別',divisor,unit,'dash_cat_pie')
-        with st.container(border=True):
-            st.subheader('各廠區排放排名'); ranking(df,'廠區名稱',divisor,unit,'dash_sites',top=12)
+        # Choose the view from the current valid, filtered records.
+        site_count=df['廠區名稱'].nunique()
+        positive_categories=int((summary(df,'排放類別')[VALUE]>0).sum())
+        if count < 6:
+            st.caption('目前分析僅涵蓋已確認的排放紀錄，非完整企業盤查結果。')
+        if total<=0:
+            st.info('目前有效紀錄的排放量皆為零，無法計算占比。')
+        elif positive_categories<=1:
+            st.caption('單一有效排放來源分析｜依目前篩選條件自動切換')
+            if site_count>1:
+                a,b=st.columns(2)
+                with a.container(border=True):
+                    st.subheader('各廠區排放排名')
+                    ranking(df,'廠區名稱',divisor,unit,'dash_single_sites',top=12,height=max(280,min(650,100+min(site_count,12)*39)))
+                with b.container(border=True):
+                    st.subheader('各廠區排放占比')
+                    donut(df,'廠區名稱',divisor,unit,'dash_single_site_pie')
+                st.info(f"目前排放量最高的廠區為 {site_top['廠區名稱']}，占已確認排放量 {site_top[VALUE]/total:.1%}。可優先檢視該據點的排放活動。")
+            else:
+                st.info('目前只有一個廠區及一種正排放類別，請參考上方數值；新增其他紀錄後將自動顯示比較圖表。')
+        else:
+            a,b=st.columns(2)
+            with a.container(border=True):
+                st.subheader('排放類別比較')
+                ranking(df,'排放類別',divisor,unit,'dash_cat',height=340)
+            with b.container(border=True):
+                st.subheader('排放類別占比')
+                donut(df,'排放類別',divisor,unit,'dash_cat_pie')
+            if site_count>1:
+                with st.container(border=True):
+                    st.subheader('各廠區排放排名')
+                    ranking(df,'廠區名稱',divisor,unit,'dash_sites',top=12)
     with detail_tab:
-        category=st.selectbox('排放類別',list(CATEGORY_COLORS)+sorted(present-set(CATEGORY_COLORS)),key=f'dash_v2_cat_{year}')
+        category=st.selectbox('排放類別',[n for n in CATEGORY_COLORS if n in present]+sorted(present-set(CATEGORY_COLORS))+[n for n in CATEGORY_COLORS if n not in present],key=f'dash_v2_cat_{year}')
         detail=df[df['排放類別'].eq(category)].copy()
         if detail.empty: st.info('目前篩選範圍尚無此類別紀錄。')
         else:
@@ -372,6 +403,9 @@ def main():
             st.subheader('歷年電力排放趨勢')
             st.caption('全部已確認年度，依廠區篩選；各年度盤查範圍可能不同。')
             if trend.empty: st.info('尚無歷年電力紀錄。')
+            elif len(trend)==1:
+                st.metric(f'{int(trend.index[0])} 年電力排放量',f'{fmt(trend.iloc[0],divisor)} {unit}')
+                st.caption('至少需要兩個年度的紀錄才能比較趨勢。')
             else:
                 vals=trend.tolist(); fig=go.Figure(go.Scatter(x=[str(int(y)) for y in trend.index],y=[v/divisor for v in vals],mode='lines+markers+text',text=[fmt(v,divisor) for v in vals],textposition='top center',line=dict(color=CATEGORY_COLORS[category],width=3), marker=dict(size=9), hovertemplate='<b>%{x} 年</b><br>排放量：%{y:,.6g} '+unit+'<extra></extra>'))
                 chart_layout(fig,300); fig.update_yaxes(title=unit,rangemode='tozero'); fig.update_xaxes(type='category',showspikes=True,spikemode='across',spikesnap='cursor',spikecolor='#829D92',spikethickness=1); interactive_chart(fig, 'dash_history', unit)
