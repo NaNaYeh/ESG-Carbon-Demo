@@ -28,3 +28,14 @@
 .ec-home-spec-note {font-size:12px;color:#526C63;line-height:1.5;}
 .ec-home-spec:hover {background:#DDECE1;border-color:#8AB39B;box-shadow:0 4px 12px #164E4312;}
 @media(prefers-reduced-motion:reduce){.ec-feature.ec-feature,.ec-home-spec,.st-key-eco_home_actions button{transition:none;}}
+
+/* Enterprise experience pack — homepage only. */
+.st-key-eco_demo_pack {background:linear-gradient(135deg,#F0F6F1,#E5EFE9);border:1px solid #BCD4C4!important;border-radius:14px;padding:20px;box-sizing:border-box;margin:14px 0 10px;}
+.ec-demo-eyebrow {font-size:11px;font-weight:700;letter-spacing:.12em;color:#287D68;margin:0 0 5px;}
+.ec-demo-title {font-size:clamp(21px,2.3vw,27px);font-weight:750;color:#164E43;line-height:1.35;margin-bottom:8px;}
+.st-key-eco_demo_pack [data-testid="stMetric"] {background:#FFFFFF;border:1px solid #D0E0D5;border-radius:10px;padding:12px 16px;}
+.st-key-eco_demo_pack [data-testid="stMetricValue"] {color:#164E43;font-size:clamp(20px,2.4vw,30px);font-weight:700;}
+.st-key-eco_demo_pack button {min-height:42px;border-radius:8px;}
+.st-key-eco_demo_pack [data-testid="stBaseButton-secondary"],.st-key-eco_demo_pack [data-testid="baseButton-secondary"] {background:#FFFFFF;color:#164E43;border:1px solid #287D68;}
+.st-key-eco_demo_pack [data-testid="stBaseButton-secondary"]:hover,.st-key-eco_demo_pack [data-testid="baseButton-secondary"]:hover {background:#DCECE3;color:#164E43;}
+@media(max-width:640px){.st-key-eco_demo_pack{padding:12px;}}
