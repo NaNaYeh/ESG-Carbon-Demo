@@ -1,4 +1,3 @@
-import hashlib
 from html import escape
 import math
 import pandas as pd
@@ -11,7 +10,8 @@ from utils.data_schema import all_records
 from utils.inventory_year import show_year
 
 VALUE = '排放量_kgCO2e'
-from utils.theme import CATEGORY_COLORS, SITE_COLORS, SOURCE_COLORS, PALETTE, SCOPE_COLORS
+from utils.theme import (CATEGORY_COLORS, SITE_COLORS, SOURCE_COLORS, SCOPE_COLORS,
+                         dashboard_colors, dashboard_text_color)
 
 
 
@@ -173,9 +173,35 @@ def interactive_chart(fig, key, unit=None):
     components.html(HOVER_STYLE + html, height=height+8, scrolling=False)
 
 
+COLOR_MAPS = {}
+PREFERRED_COLORS = {'排放類別': CATEGORY_COLORS, '廠區名稱': SITE_COLORS,
+                    '排放來源': SOURCE_COLORS, '範疇': SCOPE_COLORS}
+
+def prepare_colors(data):
+    # Use all confirmed records (not the filtered view) to keep colors consistent
+    # between overview, detail, site selection and year selection.
+    COLOR_MAPS.clear()
+    base = data.copy()
+    for col in ['廠區名稱', '排放類別', '排放來源', '設備名稱']:
+        base[col] = base[col].fillna('未分類').astype(str)
+    base['設備（廠區）'] = base['設備名稱'] + '（' + base['廠區名稱'] + '）'
+    base[VALUE] = pd.to_numeric(base[VALUE], errors='coerce')
+    base[VALUE] = base[VALUE].where(base[VALUE].map(
+        lambda v: pd.notna(v) and math.isfinite(v) and v >= 0), 0)
+    for group in ['廠區名稱', '排放類別', '排放來源', '設備（廠區）']:
+        # Largest total gets the first available color; ties are alphabetical.
+        names = (base.groupby(group, sort=True)[VALUE].sum()
+                 .sort_values(ascending=False, kind='stable').index.tolist())
+        COLOR_MAPS[group] = dashboard_colors(names, PREFERRED_COLORS.get(group))
+
 def color_for(name, group):
-    mapping = {'排放類別':CATEGORY_COLORS,'廠區名稱':SITE_COLORS,'排放來源':SOURCE_COLORS,'範疇':SCOPE_COLORS}.get(group,{})
-    return mapping.get(str(name), PALETTE[int(hashlib.sha256(str(name).encode()).hexdigest(),16)%len(PALETTE)])
+    name = str(name)
+    mapping = COLOR_MAPS.setdefault(group, {})
+    if name not in mapping:
+        preferred = dict(PREFERRED_COLORS.get(group, {}))
+        preferred.update(mapping)
+        mapping.update(dashboard_colors([*mapping, name], preferred))
+    return mapping[name]
 
 
 def summary(data, group):
@@ -228,16 +254,25 @@ def donut(data, group, divisor, unit, key, height=280):
     if len(s)==1:
         st.metric(names[0],f'{fmt(total,divisor)} {unit}')
         st.caption('目前僅一項有正排放量，無需繪製占比圖。'); return
+    colors = [color_for(n,group) for n in names]
     fig=go.Figure(go.Pie(labels=names,values=s[VALUE]/divisor,hole=.67,sort=False,
-        marker=dict(colors=[color_for(n,group) for n in names],line=dict(color='white',width=2)),
-        textinfo='percent',textposition='auto',hovertemplate='<b>%{label}</b><br>排放量：%{value:,.6g} '+unit+'<br>占比：%{percent}<extra></extra>'))
+        marker=dict(colors=colors,line=dict(color='white',width=2)),
+        textinfo='percent',textposition='inside',insidetextorientation='horizontal',
+        insidetextfont=dict(color=[dashboard_text_color(c) for c in colors],size=13),
+        hovertemplate='<b>%{label}</b><br>排放量：%{value:,.6g} '+unit+'<br>占比：%{percent}<extra></extra>'))
     chart_layout(fig,height)
+    fig.update_layout(uniformtext=dict(minsize=11,mode='hide'))
     fig.add_annotation(x=.5,y=.5,text=f'<b>{fmt(total,divisor)}</b><br><span style="font-size:11px">{unit}</span>',showarrow=False,font=dict(size=22))
     interactive_chart(fig, key, unit)
     for n,v in zip(names,s[VALUE]):
         a,b,c=st.columns([3,2,1])
-        # 名稱使用原生文字元件，避免將企業輸入的文字當成 HTML。
-        a.write(n); b.write(f'{fmt(v,divisor)} {unit}'); c.write(f'{v/total:.1%}')
+        # Escape uploaded labels before rendering HTML; colors are generated internally.
+        color = escape(color_for(n, group), quote=True)
+        label = escape(n, quote=True)
+        a.markdown(f'<span style="display:inline-block;width:12px;height:12px;border-radius:3px;"'
+                   f'><span style="display:block;width:12px;height:12px;border-radius:3px;background:{color}"></span></span> '
+                   f'{label}', unsafe_allow_html=True)
+        b.write(f'{fmt(v,divisor)} {unit}'); c.write(f'{v/total:.1%}')
 
 
 def kpi(label, value, note, color):
@@ -297,6 +332,7 @@ def main():
     header('碳排放總覽 Dashboard','自動彙整已確認紀錄｜排放排名、來源分析與管理摘要')
     year=show_year()
     all_df=all_records().copy()
+    prepare_colors(all_df)
     all_df['盤查年度']=pd.to_numeric(all_df['盤查年度'],errors='coerce')
     df=all_df.loc[all_df['盤查年度'].eq(year)].copy()
     if df.empty:
@@ -353,24 +389,27 @@ def main():
         elif positive_categories<=1:
             st.caption('單一有效排放來源分析｜依目前篩選條件自動切換')
             if site_count>1:
-                a,b=st.columns(2)
-                with a.container(border=True):
-                    st.subheader('各廠區排放排名')
-                    ranking(df,'廠區名稱',divisor,unit,'dash_single_sites',top=12,height=max(280,min(650,100+min(site_count,12)*39)))
-                with b.container(border=True):
-                    st.subheader('各廠區排放占比')
-                    donut(df,'廠區名稱',divisor,unit,'dash_single_site_pie')
+                with st.container(border=True):
+                    a,b=st.columns(2)
+                    h=max(280,min(650,100+min(site_count,12)*39))
+                    with a:
+                        st.subheader('各廠區排放排名')
+                        ranking(df,'廠區名稱',divisor,unit,'dash_single_sites',top=12,height=h)
+                    with b:
+                        st.subheader('各廠區排放占比')
+                        donut(df,'廠區名稱',divisor,unit,'dash_single_site_pie',height=h)
                 st.info(f"目前排放量最高的廠區為 {site_top['廠區名稱']}，占已確認排放量 {site_top[VALUE]/total:.1%}。可優先檢視該據點的排放活動。")
             else:
                 st.info('目前只有一個廠區及一種正排放類別，請參考上方數值；新增其他紀錄後將自動顯示比較圖表。')
         else:
-            a,b=st.columns(2)
-            with a.container(border=True):
-                st.subheader('排放類別比較')
-                ranking(df,'排放類別',divisor,unit,'dash_cat',height=340)
-            with b.container(border=True):
-                st.subheader('排放類別占比')
-                donut(df,'排放類別',divisor,unit,'dash_cat_pie')
+            with st.container(border=True):
+                a,b=st.columns(2)
+                with a:
+                    st.subheader('排放類別比較')
+                    ranking(df,'排放類別',divisor,unit,'dash_cat',height=340)
+                with b:
+                    st.subheader('排放類別占比')
+                    donut(df,'排放類別',divisor,unit,'dash_cat_pie',height=340)
             if site_count>1:
                 with st.container(border=True):
                     st.subheader('各廠區排放排名')
@@ -385,11 +424,12 @@ def main():
             if subtotal>0:
                 source=summary(detail,'排放來源').iloc[0]
                 st.write(f"主要排放來源：{source['排放來源']}，占此類別 {source[VALUE]/subtotal:.1%}。")
-            a,b=st.columns(2)
-            with a.container(border=True):
-                st.subheader('各廠區排放排名'); ranking(detail,'廠區名稱',divisor,unit,'dash_detail_sites',top=12)
-            with b.container(border=True):
-                st.subheader('排放來源占比'); donut(detail,'排放來源',divisor,unit,'dash_source_pie')
+            with st.container(border=True):
+                a,b=st.columns(2)
+                with a:
+                    st.subheader('各廠區排放排名'); ranking(detail,'廠區名稱',divisor,unit,'dash_detail_sites',top=12,height=340)
+                with b:
+                    st.subheader('排放來源占比'); donut(detail,'排放來源',divisor,unit,'dash_source_pie',height=340)
             with st.container(border=True):
                 st.subheader('排放來源比較'); ranking(detail,'排放來源',divisor,unit,'dash_sources',top=12)
             with st.container(border=True):
