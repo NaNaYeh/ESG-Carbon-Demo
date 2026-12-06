@@ -1,0 +1,51 @@
+"""共用批次驗證與計算：由原計算頁移出，供原頁與體驗包共同使用。"""
+import math
+import pandas as pd
+import streamlit as st
+from utils.data_schema import COLUMNS
+from calculators.stationary import normalize_quantity
+FIELDS = ['廠區名稱', '設備名稱', '燃料種類', '使用量', '單位']
+
+
+def fuel_name(value):
+    return str(value).strip().replace(' ', '').replace('（', '(').replace('）', ')')
+
+
+def unit_name(value):
+    return str(value).strip().lower().replace('³', '3').replace('公升', 'l').replace('公秉', 'kl')
+
+
+def clean_data(activity, table, year):
+    activity = activity.dropna(how='all').copy()
+    activity.columns = activity.columns.str.strip()
+    if activity.empty or not set(FIELDS).issubset(activity.columns):
+        raise ValueError('活動數據為空或缺少欄位：' + '、'.join(FIELDS))
+    lookup = {fuel_name(r['名稱']): r for _, r in table.iterrows()}
+    rows, errors = [], []
+    for i, (_, r) in enumerate(activity.iterrows(), 2):
+        try:
+            if any(pd.isna(r[c]) or not str(r[c]).strip() for c in FIELDS):
+                raise ValueError('必要欄位不得空白')
+            if '盤查年度' in activity.columns and float(r['盤查年度']) != year:
+                raise ValueError('CSV 年度與選定盤查年度不符')
+            name = fuel_name(r['燃料種類'])
+            if name == '液化石油氣(L)':
+                name = '液化石油氣'
+            if name not in lookup:
+                raise ValueError('無對應燃料參數：' + name)
+            f = lookup[name]
+            amount = float(str(r['使用量']).replace(',', ''))
+            if not math.isfinite(amount) or amount <= 0:
+                raise ValueError('使用量須為有限且大於零的數字')
+            quantity = normalize_quantity(amount, unit_name(r['單位']), unit_name(f['單位']))
+            factor = float(f['係數'])
+            if not math.isfinite(quantity * factor) or factor <= 0:
+                raise ValueError('排放量或係數異常')
+            rows.append(dict(zip(COLUMNS, [int(year), str(r['廠區名稱']).strip(), str(r['設備名稱']).strip(), 1, '固定燃燒', str(f['名稱']), quantity, str(f['單位']), factor, quantity * factor, str(f['來源'])])))
+        except (ValueError, TypeError, KeyError, OverflowError) as e:
+            errors.append({'CSV 資料列（含表頭）': i, '問題': str(e)})
+    if errors:
+        st.error('資料檢查失敗，請修正後重新匯入；本批不進行計算。')
+        st.dataframe(pd.DataFrame(errors), hide_index=True, use_container_width=True)
+        return None
+    return pd.DataFrame(rows, columns=COLUMNS)
