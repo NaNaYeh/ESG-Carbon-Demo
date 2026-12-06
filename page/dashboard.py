@@ -8,6 +8,7 @@ import plotly.io as pio
 from utils.components import header, download
 from utils.data_schema import all_records
 from utils.inventory_year import show_year
+from utils.demo_data import tagged
 
 VALUE = '排放量_kgCO2e'
 from utils.theme import (CATEGORY_COLORS, SITE_COLORS, SOURCE_COLORS, SCOPE_COLORS,
@@ -346,6 +347,8 @@ def main():
     divisor=1000 if unit=='tCO₂e' else 1
     if factory!='全部': df=df[df['廠區名稱'].astype(str).eq(factory)].copy()
     raw=df.copy()
+    if tagged(df).any():
+        st.warning('企業碳盤查情境模擬：本分析含案例紀錄。範疇一為模擬活動數據；範疇二參考專案所附公開用電 CSV。非企業正式盤查結果，請勿與正式資料混用。')
     df[VALUE]=pd.to_numeric(df[VALUE],errors='coerce')
     valid=df[VALUE].map(lambda x: pd.notna(x) and math.isfinite(x) and x>=0)
     if not valid.all(): st.warning(f'{int((~valid).sum())} 筆排放量無效，未納入統計；原始紀錄仍可於明細下載。')

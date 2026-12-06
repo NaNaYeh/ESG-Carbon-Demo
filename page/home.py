@@ -1,5 +1,6 @@
 import streamlit as st
 from utils.inventory_year import current_year
+from utils.demo_data import render_demo
 from utils.components import header, section
 from utils.theme import CATEGORY_COLORS, MODULE_CATEGORY
 
@@ -73,6 +74,9 @@ module_cards(scope1)
 st.markdown('**Scope 2 ｜ 能源間接排放（1 種）**')
 st.caption('企業使用外購電力所對應的間接排放。')
 module_cards(scope2, columns=1)
+
+# 介紹完 Scope 1 與 Scope 2，再進入企業案例模擬。
+render_demo()
 
 section(3, '如何使用？五個步驟完成試算')
 steps = [
